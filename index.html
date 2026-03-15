@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Jarvis Face Detection</title>
+
+<style>
+
+body{
+background:#0b0b0b;
+color:#00ff9c;
+font-family:monospace;
+text-align:center;
+}
+
+.container{
+position:relative;
+width:640px;
+margin:auto;
+}
+
+video{
+width:640px;
+transform:scaleX(-1);
+}
+
+canvas{
+position:absolute;
+left:0;
+top:0;
+}
+
+button{
+margin:10px;
+padding:10px 20px;
+background:black;
+color:#00ff9c;
+border:1px solid #00ff9c;
+cursor:pointer;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Jarvis Camera Face Detection</h2>
+
+<button onclick="startCamera('user')">Câmera Frontal</button>
+<button onclick="startCamera('environment')">Câmera Traseira</button>
+
+<div class="container">
+
+<video id="video" autoplay playsinline></video>
+
+<canvas id="canvas" width="640" height="480"></canvas>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/face_detection.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+<script>
+
+const video = document.getElementById("video")
+const canvas = document.getElementById("canvas")
+const ctx = canvas.getContext("2d")
+
+let camera
+
+const faceDetection = new FaceDetection({
+locateFile:(file)=>{
+return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`
+}
+})
+
+faceDetection.setOptions({
+model:'short',
+minDetectionConfidence:0.5
+})
+
+faceDetection.onResults(results=>{
+
+ctx.clearRect(0,0,canvas.width,canvas.height)
+
+ctx.drawImage(results.image,0,0,canvas.width,canvas.height)
+
+if(results.detections){
+
+for(const detection of results.detections){
+
+drawRectangle(
+ctx,
+detection.boundingBox,
+{color:"lime",lineWidth:4}
+)
+
+}
+
+}
+
+})
+
+async function startCamera(type){
+
+const stream = await navigator.mediaDevices.getUserMedia({
+video:{facingMode:type}
+})
+
+video.srcObject = stream
+
+camera = new Camera(video,{
+onFrame:async ()=>{
+await faceDetection.send({image:video})
+},
+width:640,
+height:480
+})
+
+camera.start()
+
+}
+
+</script>
+
+</body>
+</html>
